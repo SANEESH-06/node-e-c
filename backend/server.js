@@ -1,41 +1,23 @@
 const express = require("express");
-const cors = require("cors");
-const mongoose = require("mongoose");
-const cookieParser = require("cookie-parser");
+const app = express();
 require("dotenv").config();
 
-const app = express();
+const userRoute = require("./routes/user");
+const adminRoute = require("./routes/admin");
+const connectDB = require("./db/connectDB");
 
-// MIDDLEWARES ----
-
-// CORS (VERY IMPORTANT for sending refreshToken cookie)
-app.use(
-  cors({
-    origin: "http://localhost:3000",  // frontend URL
-    credentials: true,                // allow cookies
-  })
-);
-
-// Parse JSON
+// Middlewares
 app.use(express.json());
+app.use(express.urlencoded({ extended: true }));
 
-// Parse Cookies (MUST HAVE)
-app.use(cookieParser());
+// Routes
+app.use("/admin", adminRoute);
+app.use("/user", userRoute);
 
-// TEST ROUTE
-app.get("/", (req, res) => {
-  res.send("Backend is running ..........");
+// Connect DB
+connectDB();
+
+// Start server
+app.listen(5000, () => {
+  console.log("Server running on port 5000 ");
 });
-
-// ROUTES ----
-app.use("/api/auth", require("./routes/authRoutes"));
-app.use("/api/products", require("./routes/productRoutes"));
-
-// CONNECT DB ----
-mongoose
-  .connect(process.env.MONGO_URL)
-  .then(() => console.log("MongoDB connected"))
-  .catch((err) => console.log(err));
-
-// START SERVER ----
-app.listen(5000, () => console.log("Server running on port 5000"));
