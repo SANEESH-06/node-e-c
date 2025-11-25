@@ -31,55 +31,57 @@ const register = async (req, res) => {
   }
 };
 
-///////////////------------LOGIN------------\\\\\\\\\\\\\\\\\
+// ---------------------- LOGIN ---------------------- //
 
 const login = async (req, res) => {
   try {
     const { email, password } = req.body;
+
+    // Find user
     const user = await User.findOne({ email });
-    //find user
     if (!user) {
       return res.status(400).json({ message: "user not found" });
     }
-    //compare
-    const isMatch = await bcrypt.compare(password, user.password);
 
+    // Compare password
+    const isMatch = await bcrypt.compare(password, user.password);
     if (!isMatch) {
       return res.status(400).json({ message: "invalid password" });
     }
-    // create access token
 
+    // Create access token
     const accessToken = jwt.sign(
       { id: user.id, email: user.email },
       process.env.ACCESS_SECRET,
       { expiresIn: "15m" }
     );
-    //create refresh token and store in cookie
 
+    // Create refresh token
     const refreshToken = jwt.sign(
       { id: user.id, email: user.email },
       process.env.REFRESH_SECRET,
       { expiresIn: "7d" }
     );
 
+    // Store refresh token in HTTP-only cookie
     res.cookie("refreshToken", refreshToken, {
       httpOnly: true,
-      secure: false,
-      samesite: "lax",
-      maxAge: 7 * 24 * 60 * 1000,
+      secure: false,   // true only when using https
+      sameSite: "lax", // FIXED spelling
+      maxAge: 7 * 24 * 60 * 60 * 1000,
     });
 
-    //snt resposnce into frontend
+    // Send access token + user info
     res.status(200).json({
-      message: "login successfull",
-      accessToken,
-      refreshToken,
+      message: "login successful",
+      accessToken, // OK to send to frontend
       user: {
         id: user.id,
         name: user.name,
         email: user.email,
       },
     });
+
   } catch (error) {
     console.error(error);
     return res.status(500).json({ message: "Error during login" });
